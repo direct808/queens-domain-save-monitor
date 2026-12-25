@@ -8,7 +8,7 @@ An offline, single-file web tool that reads **Queen's Domain** save files and sh
 - 📖 **Bestiary** — kill counts grouped by creature, the 13 missing types, and the service types/duos that the game does not count (186 counted types in total).
 - 📈 **Progress** — main counters (skulls turned in, chests, secret doors, treasures, XP, level), completed areas and the full challenge list from the `Challenges` file.
 
-![Skulls tab](docs/screenshot-wide.png)
+![Skulls tab](docs/screenshot.png)
 
 ## Try it
 
