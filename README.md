@@ -2,6 +2,8 @@
 
 **English** · [Русский](README.ru.md)
 
+**Try it:** https://direct808.github.io/queens-domain-save-monitor/
+
 An offline, single-file web tool that reads **Queen's Domain** save files and shows your progress:
 
 - 💀 **Skulls** — a checklist of all 62 statically placed skulls across 21 locations, with hints on where to look (extracted from the game's own files). Collected/not-collected comes **only from the save** (`SavableActorStates`): a taken skull never flips back, because its actor stays in the save's state map.
@@ -9,12 +11,6 @@ An offline, single-file web tool that reads **Queen's Domain** save files and sh
 - 📈 **Progress** — main counters (skulls turned in, chests, secret doors, treasures, XP, level), completed areas and the full challenge list from the `Challenges` file.
 
 ![Skulls tab](docs/screenshot.png)
-
-## Try it
-
-Open the GitHub Pages page: **https://direct808.github.io/queens-domain-save-monitor/**
-
-…or just download [`index.html`](index.html) — the whole tool is one self-contained file and works completely offline.
 
 ## How to use
 
