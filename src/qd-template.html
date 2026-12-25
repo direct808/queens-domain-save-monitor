@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queen's Domain — монитор сейва</title>
+<style>
+  :root{
+    --bg:#14161a; --card:#1e222a; --card2:#252a34; --line:#333a46;
+    --tx:#e8e6e1; --tx2:#a9b0bd; --acc:#d9a441; --acc2:#8a6d2f;
+    --ok:#7fbf6a; --bad:#c96f5e; --dim:#6b7280;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,'Segoe UI',sans-serif}
+  header{padding:18px 22px 0;border-bottom:1px solid var(--line);background:#181b21;position:relative}
+  .langsw{position:absolute;top:14px;right:16px;display:flex;gap:5px}
+  .langsw button{background:none;border:1px solid var(--line);color:var(--tx2);border-radius:6px;
+    padding:2px 9px;cursor:pointer;font-size:12px}
+  .langsw button.on{color:var(--tx);border-color:var(--acc2);background:var(--card2)}
+  h1{margin:0 0 4px;font-size:21px;color:var(--acc)}
+  .sub{color:var(--tx2);font-size:13px;margin-bottom:12px}
+  .drop{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;
+        display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--card)}
+  .drop.over{border-color:var(--acc);background:#2a2618}
+  .drop input{color:var(--tx2)}
+  .fstatus{font-size:13px;color:var(--tx2)}
+  .fstatus b{color:var(--tx)}
+  .tabs{display:flex;gap:6px;padding-bottom:0}
+  .tabs button{background:none;border:1px solid var(--line);border-bottom:none;color:var(--tx2);
+    padding:9px 18px;border-radius:8px 8px 0 0;cursor:pointer;font-size:15px}
+  .tabs button.active{background:var(--card);color:var(--acc);border-color:var(--acc2)}
+  main{padding:18px 22px 60px;max-width:1060px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:16px;color:var(--acc)}
+  .card h3{margin:14px 0 6px;font-size:14px;color:var(--tx)}
+  .muted{color:var(--tx2);font-size:13px}
+  .note{color:var(--dim);font-size:12.5px;margin-top:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .stat{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .stat .v{font-size:22px;font-weight:600;color:var(--acc)}
+  .stat .l{font-size:12.5px;color:var(--tx2);margin-top:2px}
+  .bar{height:8px;background:#111318;border-radius:4px;overflow:hidden;margin-top:6px}
+  .bar>i{display:block;height:100%;background:var(--acc)}
+  .chk{display:flex;align-items:center;gap:8px;padding:3px 0}
+  .mk{display:inline-flex;align-items:center;justify-content:center;width:16px;
+      font-weight:700;font-size:15px;flex:none;line-height:1}
+  .mk.ok{color:var(--ok)}
+  .mk.no{color:var(--bad)}
+  .mk.na{color:var(--dim)}
+  .area{margin:10px 0 2px;font-weight:600;color:var(--tx);border-bottom:1px solid var(--line);padding-bottom:3px}
+  .area small{color:var(--tx2);font-weight:400}
+  .anote{color:var(--dim);font-size:12px;margin:4px 0 2px}
+  .cols{columns:2;column-gap:26px}
+  @media(max-width:760px){.cols{columns:1}}
+  table{border-collapse:collapse;width:100%}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--tx2);font-size:12.5px;font-weight:600}
+  td.num{text-align:right;white-space:nowrap}
+  .yes{color:var(--ok);font-weight:600}
+  .no{color:var(--dim)}
+  .bentry{border-bottom:1px solid var(--line);padding:7px 4px}
+  .bentry .nm{font-weight:600}
+  .bentry .ar{color:var(--tx2);font-size:12.5px}
+  .bentry .k{color:var(--acc);font-size:12.5px;white-space:nowrap}
+  .bentry.dim .nm{color:var(--dim);font-weight:400}
+  .bentry.miss .nm{color:var(--bad)}
+  .filter{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);
+          background:var(--card2);color:var(--tx);margin-bottom:10px}
+  details{margin:2px 0 0 24px}
+  summary{cursor:pointer;color:var(--tx2);font-size:12.5px}
+  .desc{color:var(--tx2);font-size:12.5px;margin:2px 0 0 24px}
+  .pill{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:20px;
+        padding:1px 9px;font-size:12px;color:var(--tx2);margin:2px 3px 2px 0}
+  .legend{font-size:12.5px;color:var(--dim);margin-top:10px}
+  button.mini{background:var(--card2);border:1px solid var(--line);color:var(--tx2);
+        border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12.5px}
+  button.mini:hover{color:var(--tx);border-color:var(--acc2)}
+  .rowbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+  .cat{color:var(--acc);font-weight:600;margin:14px 0 4px}
+  .progress-all{font-size:13px;color:var(--tx2);margin-bottom:8px}
+  /* лендинг до выбора файла: по центру только выбор файла */
+  body.landing header{display:flex;flex-direction:column;justify-content:center;align-items:center;
+    min-height:100vh;border-bottom:none;background:var(--bg);padding:22px}
+  body.landing header .sub,body.landing nav.tabs,body.landing main{display:none}
+  body.landing h1{font-size:26px;text-align:center;margin-bottom:16px}
+  body.landing .drop{max-width:560px;width:100%;flex-direction:column;align-items:stretch;gap:10px;padding:18px}
+</style>
+</head>
+<body class="landing">
+<header>
+  <div class="langsw"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div>
+  <h1 data-i18n="title">Queen's Domain — монитор сейва</h1>
+  <div class="sub" data-i18n="sub">Черепы, бестиарий и прогресс — по файлам сохранения. Всё офлайн, данные никуда не отправляются.</div>
+  <div class="drop" id="drop">
+    <input type="file" id="fileInput" multiple>
+    <span class="fstatus" id="fileStatus" data-i18n="pick_files">Выберите <b>World0.sav</b> и/или файл <b>Challenges</b>
+      (папка <i>…\AppData\Local\QueensDomain\Saved\SaveGames\&lt;id&gt;</i>) или перетащите их сюда.</span>
+  </div>
+  <nav class="tabs">
+    <button data-tab="skulls" class="active" data-i18n="tab_skulls">Черепы</button>
+    <button data-tab="bestiary" data-i18n="tab_bestiary">Бестиарий</button>
+    <button data-tab="progress" data-i18n="tab_progress">Прогресс</button>
+  </nav>
+</header>
+<main>
+  <section id="tab-skulls"></section>
+  <section id="tab-bestiary" hidden></section>
+  <section id="tab-progress" hidden></section>
+</main>
+
+<script>const DB = __DB__;</script>
+<script>
+__PARSER__
+</script>
+<script>
+'use strict';
+/* ============================ состояние ============================ */
+const state = { world: null, challenges: null, files: [] };
+
+/* ============================ i18n ============================ */
+const LANG_KEY = 'qd-lang';
+function detectLang() {
+  try { const v = localStorage.getItem(LANG_KEY); if (v === 'ru' || v === 'en') return v; } catch (e) {}
+  const nl = (typeof navigator !== 'undefined' && (navigator.language || navigator.userLanguage) || 'ru');
+  return String(nl).toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en';
+}
+let lang = detectLang();
+const I18N = {
+  ru: {
+    title: "Queen's Domain — монитор сейва",
+    sub: 'Черепы, бестиарий и прогресс — по файлам сохранения. Всё офлайн, данные никуда не отправляются.',
+    tab_skulls: 'Черепы', tab_bestiary: 'Бестиарий', tab_progress: 'Прогресс',
+    pick_files: 'Выберите <b>World0.sav</b> и/или файл <b>Challenges</b> (папка <i>…\\AppData\\Local\\QueensDomain\\Saved\\SaveGames\\&lt;id&gt;</i>) или перетащите их сюда.',
+    pick_files2: 'Выберите <b>World0.sav</b> и/или файл <b>Challenges</b> или перетащите их сюда.',
+    f_world: 'мир', f_ch: 'вызовы',
+    f_unk: 'не познано (не GVAS-сейв этой игры)', f_err: 'ошибка:',
+    reload_hint: '(при перезагрузке страницы файлы нужно выбрать заново)',
+    save_stats: 'По сохранению',
+    st_turned: 'черепов сдано хранительнице', st_inventory: 'череп в инвентаре (не сдан)',
+    st_door: 'наград за дверь черепов получено',
+    rewards_h: 'Награды за черепы', th_turned: 'Сдано черепов', th_reward: 'Награда',
+    got: '✓ получено', more_n: 'ещё {n}',
+    save_stats_hint: 'Загрузите <b>World0.sav</b>, чтобы увидеть, сколько черепов сдано и лежит в инвентаре.',
+    where_skulls: 'Где лежат черепы (раскладки из файлов игры)',
+    load_hint_auto: 'Загрузите <b>World0.sav</b> — отметки появятся автоматически.',
+    skullNo: 'Череп №{n}',
+    mk_ok_t: 'Собран — актёр есть в SavableActorStates сейва', mk_no_t: 'Ещё не взят', mk_na_t: 'Сейв не загружен',
+    collected_by_save: 'Собрано по сейву: <b>{n}</b> из {t}.', marks_after_load: 'Отметки появятся после загрузки сейва.',
+    skulls_note: 'Список — статичные раскладки из .umap-уровней ({t} шт.). Состояние берётся только из сейва: взятый череп не респавняется, и его актёр остаётся в карте состояний (SavableActorStates). Оставшиеся до {c} черепы появляются по скриптам/пазлам в секретных местах.',
+    bestiary_prog: 'Прогресс бестиария',
+    st_killed_types: 'типов убито', st_game_shows: 'показывает игра (библиотека Вурхе)', st_not_found: 'ещё не найдено',
+    bestiary_note: 'Всего {t} учитываемых типов: {k} убито + {m} недостаёт. Служебные типы и дуэты (кроме {u} фаз/групп) игроком не учитываются.',
+    bestiary_hint: 'Загрузите <b>World0.sav</b>, чтобы увидеть убитых существ. Ниже — всё равно показаны недостающие типы и справочные списки.',
+    creature_list: 'Список существ', bfilter_ph: 'Фильтр: имя, внутреннее имя или локация…',
+    cat_killed: 'Убито', killed_count: ' — {g} имей / {t} типов', killed_need_save: ' (нужен World0.sav)',
+    no_ru_name: '(без ру-имени)', killed_n: 'убито: {n}',
+    spawn_dynamic: 'спавнятся динамически — фиксированной раскладки на карте нет',
+    variants_n: '{n} варианта (одно имя в бестиарии)', variant_killed: '{k} — убито: {n}',
+    cat_missing: 'Не найдено — {n}', second_variant: '(второй вариант того же существа)',
+    cat_not_counted: 'Не учитываются игроком',
+    unc_note: 'служебный тип / фаза босса — в счётчике бестиария не участвует',
+    internal_name: '(внутреннее имя)', group_duo_service: 'группа/дуэт/служебный тип',
+    legend_dagger: '† — приблизительный перевод: отдельного русскоязычного имени у этого типа в локализации нет (в игре он может отображаться под другим именем или без имени).',
+    main_counters: 'Основные счётчики (World0.sav)', main_counters2: 'Основные счётчики',
+    lb_turned: 'черепов сдано (из {c})', lb_chests: 'сундуков открыто', lb_secrets: 'секретных дверей открыто',
+    lb_treasures: 'сокровищ собрано', lb_bestiary: 'типов в бестиарии (из {t})', lb_bestiary_pct: 'бестиарий, %',
+    lb_level: 'уровень персонажа', lb_xp: 'опыт', lb_ending_v: 'открыта', lb_ending_l: 'концовка засчитана',
+    areas_done: 'Пройденные области ({n})', challenge_mark: ' — вызов «{n}» ✓',
+    load_world: 'Загрузите <b>World0.sav</b>.',
+    challenges_h: 'Вызовы (файл Challenges)', challenges_done: 'Выполнено: <b>{n}</b> из {t}',
+    th_challenge: 'Вызов', th_value: 'Значение', th_status: 'Статус', pct_bestiary: '% (бестиарий)',
+    done_mark: '✓ выполнен', in_progress: 'в процессе',
+    ch_note: '✓ — вызов отмечен выполненным в сейве. Для «собрать все …» без числа в описании показывается только текущее значение.',
+    challenges_h2: 'Вызовы',
+    challenges_hint: 'Загрузите файл <b>Challenges</b>, чтобы увидеть выполненные вызовы и счётчики (сундуки, двери, сокровища и т.д.).',
+  },
+  en: {
+    title: "Queen's Domain — Save Monitor",
+    sub: 'Skulls, bestiary and progress — from the save files. Fully offline; data never leaves your machine.',
+    tab_skulls: 'Skulls', tab_bestiary: 'Bestiary', tab_progress: 'Progress',
+    pick_files: 'Select <b>World0.sav</b> and/or the <b>Challenges</b> file (folder <i>…\\AppData\\Local\\QueensDomain\\Saved\\SaveGames\\&lt;id&gt;</i>), or drop them here.',
+    pick_files2: 'Select <b>World0.sav</b> and/or the <b>Challenges</b> file, or drop them here.',
+    f_world: 'world', f_ch: 'challenges',
+    f_unk: 'unrecognized (not a GVAS save of this game)', f_err: 'error:',
+    reload_hint: '(files must be re-selected after a page reload)',
+    save_stats: 'From the save',
+    st_turned: 'skulls turned in to the keeper', st_inventory: 'skull in inventory (not turned in)',
+    st_door: 'skull door rewards claimed',
+    rewards_h: 'Skull rewards', th_turned: 'Skulls turned in', th_reward: 'Reward',
+    got: '✓ obtained', more_n: '{n} more to go',
+    save_stats_hint: 'Load <b>World0.sav</b> to see how many skulls are turned in and sitting in the inventory.',
+    where_skulls: 'Where the skulls are (static placements from the game files)',
+    load_hint_auto: 'Load <b>World0.sav</b> — the marks appear automatically.',
+    skullNo: 'Skull #{n}',
+    mk_ok_t: 'Collected — the actor is present in the save’s SavableActorStates', mk_no_t: 'Not picked up yet', mk_na_t: 'No save loaded',
+    collected_by_save: 'Collected per save: <b>{n}</b> of {t}.', marks_after_load: 'Marks appear once a save is loaded.',
+    skulls_note: 'The list is the static placements from the .umap levels ({t} in total). State comes only from the save: a taken skull does not respawn, and its actor stays in the state map (SavableActorStates). The remaining skulls up to {c} appear via scripts/puzzles in secret places.',
+    bestiary_prog: 'Bestiary progress',
+    st_killed_types: 'types killed', st_game_shows: 'shown by the game (Wurhe’s library)', st_not_found: 'not found yet',
+    bestiary_note: '{t} counted types in total: {k} killed + {m} missing. Service types and duos (except {u} phases/groups) are not counted by the player.',
+    bestiary_hint: 'Load <b>World0.sav</b> to see the creatures you killed. Missing types and reference lists are shown below anyway.',
+    creature_list: 'Creature list', bfilter_ph: 'Filter: name, internal name or location…',
+    cat_killed: 'Killed', killed_count: ' — {g} entries / {t} types', killed_need_save: ' (World0.sav required)',
+    no_ru_name: '(no RU name)', killed_n: 'killed: {n}',
+    spawn_dynamic: 'spawn dynamically — no fixed placement on the map',
+    variants_n: '{n} variants (one bestiary name)', variant_killed: '{k} — killed: {n}',
+    cat_missing: 'Not found — {n}', second_variant: '(a second variant of the same creature)',
+    cat_not_counted: 'Not counted by the player',
+    unc_note: 'service type / boss phase — not counted in the bestiary',
+    internal_name: '(internal name)', group_duo_service: 'group/duo/service type',
+    legend_dagger: '† — approximate name: this type has no separate localized name (in-game it may show under another name or none).',
+    main_counters: 'Main counters (World0.sav)', main_counters2: 'Main counters',
+    lb_turned: 'skulls turned in (of {c})', lb_chests: 'chests opened', lb_secrets: 'secret doors opened',
+    lb_treasures: 'treasures collected', lb_bestiary: 'bestiary types (of {t})', lb_bestiary_pct: 'bestiary, %',
+    lb_level: 'character level', lb_xp: 'XP', lb_ending_v: 'seen', lb_ending_l: 'ending counted',
+    areas_done: 'Areas completed ({n})', challenge_mark: ' — challenge “{n}” ✓',
+    load_world: 'Load <b>World0.sav</b>.',
+    challenges_h: 'Challenges (Challenges file)', challenges_done: 'Completed: <b>{n}</b> of {t}',
+    th_challenge: 'Challenge', th_value: 'Value', th_status: 'Status', pct_bestiary: '% (bestiary)',
+    done_mark: '✓ done', in_progress: 'in progress',
+    ch_note: '✓ — the challenge is marked as completed in the save. For “collect all …” without a number in the description only the current value is shown.',
+    challenges_h2: 'Challenges',
+    challenges_hint: 'Load the <b>Challenges</b> file to see completed challenges and counters (chests, doors, treasures, etc.).',
+  },
+};
+function T(k, rep) {
+  let s = (I18N[lang] && I18N[lang][k] != null) ? I18N[lang][k] : (I18N.ru[k] != null ? I18N.ru[k] : k);
+  if (rep) for (const p in rep) s = s.split('{' + p + '}').join(rep[p]);
+  return s;
+}
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+  applyLang();
+}
+function applyLang() {
+  if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = T(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('.langsw button').forEach(b => b.classList.toggle('on', b.getAttribute('data-lang') === lang));
+  try { document.title = T('title'); } catch (e) {}
+  renderStatus(); renderAll();
+}
+/* EN-контент: области, категории, метки */
+const AREA_CHA_EN = {
+  forest: 'Green Hollow', aqr: 'Obmuer Temple', lib: 'Tower of Knowledge', maus: 'Deimpo Mausoleum',
+  aut: 'Ancient World', prison: 'Forgotten Dungeon', swamp: 'Rotting Cave', castle: 'Siraatsu Castle',
+  ros: 'Chronicle of Sin', sg: 'Fossil Garden',
+};
+const CAT_EN = {
+  area: 'Areas (reach)', bosses: 'Bosses', item: 'Items & collections',
+  quest: 'Quests', challenge: 'Challenges', endings: 'Endings', all: 'Misc',
+};
+const UNC_EN = {
+  BloodPoolDuo_Group: 'Blood pool: duo (group)',
+  Necronomicon: 'Necronomicon (boss)',
+  Necronomicon_Goat: 'Necronomicon: “Goat” phase',
+  Necronomicon_Eye: 'Necronomicon: “Eye” phase',
+  Necronomicon_Eater: 'Necronomicon: “Eater” phase',
+};
+const REWARD_EN = {
+  10: 'Ancient Stone Duck', 20: 'Fossil Fish', 30: 'Fossil Flying Mushroom',
+  40: 'Fossil Sea Anemone', 50: 'Fossil Sound Crystal', 69: 'Ending 4 “Eat”',
+};
+function areaEn(level, ruName) {
+  if (lang !== 'en') return ruName;
+  const m = DB.areasEn || {};
+  return m[level] || (DB.areaNamesEn || {})[ruName] || ruName;
+}
+function areaNameStr(ruName) {
+  if (lang !== 'en') return ruName;
+  return (DB.areaNamesEn || {})[ruName] || ruName;
+}
+
+const HAND = {
+  hellbat:            { ru: 'Поэнир, Гнилые Крылья Отчаяния' },
+  josamiknight_axe_des:  { ru: 'Берсерк кровавых ангелов' },
+  josamiknight_gun_des:  { ru: 'Часовая кровавых ангелов' },
+  josamiknight_spear_des:{ ru: 'Надзирательница кровавых ангелов' },
+  josamiknight_mace_des: { ru: 'Храмовница кровавых ангелов' },
+  mossy_archer:  { ru: 'Мшистый лучник', approx: 1 },
+  mossy_fighter: { ru: 'Мшистый боец', approx: 1 },
+  dragonfly_base:   { ru: 'Стрекола', approx: 1 },
+  dragonfly_strong: { ru: 'Крепкая стрекола', approx: 1 },
+  dragonfly_swamp:  { ru: 'Болотная стрекола', approx: 1 },
+  spider_defaultdata: { ru: 'Паук', approx: 1 },
+  josami_des_bloodpool:{ ru: 'Кровавая джосами', approx: 1 },
+  demonduo: { ru: 'Поэнир и Дуэнир (дуэт)', approx: 1 },
+};
+for (let n = 1; n <= 7; n++) HAND['potion_lizer_' + n] = { ru: 'Звёздная ящерица (зелье ' + n + ')', approx: 1 };
+
+const UNC5 = ['BloodPoolDuo_Group', 'Necronomicon', 'Necronomicon_Goat', 'Necronomicon_Eye', 'Necronomicon_Eater'];
+const UNC_LABEL = {
+  BloodPoolDuo_Group: 'Кровавая лужа: дуэт (группа)',
+  Necronomicon: 'Некрономикон (босс)',
+  Necronomicon_Goat: 'Некрономикон: фаза «Козёл»',
+  Necronomicon_Eye: 'Некрономикон: фаза «Око»',
+  Necronomicon_Eater: 'Некрономикон: фаза «Пожиратель»',
+};
+const AREA_CHA = {
+  forest: 'Зелёная лощина', aqr: 'Храм Обмуэр', lib: 'Башня Знаний', maus: 'Мавзолей Деимпо',
+  aut: 'Древний мир', prison: 'Забытое подземелье', swamp: 'Гнищая пещера', castle: 'Замок Сираацу',
+  ros: 'Хроника греха', sg: 'Окаменелый сад',
+};
+const CAT_RU = {
+  area: 'Области (доберитесь)', bosses: 'Боссы', item: 'Предметы и коллекции',
+  quest: 'Квесты', challenge: 'Вызовы', endings: 'Концовки', all: 'Прочее',
+};
+const BESTIARY_TOTAL = 186;
+
+/* ============================ утилиты ============================ */
+const $ = s => document.querySelector(s);
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function bar(pct) { return '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div>'; }
+function plural(n, a, b, c) {
+  const m = n % 100, k = n % 10;
+  return n + ' ' + (m >= 11 && m <= 20 ? c : k === 1 ? a : k >= 2 && k <= 4 ? b : c);
+}
+
+/* индексы имён из базы */
+const rosterIdx = {}; DB.roster.forEach(r => { rosterIdx[r.name.toLowerCase()] = r; });
+const extraIdx = {}; DB.extraKilled.forEach(e => { extraIdx[e.name.toLowerCase()] = e; });
+function nameOf(key) {
+  const kl = key.toLowerCase();
+  if (rosterIdx[kl] && rosterIdx[kl].ru) return { ru: rosterIdx[kl].ru, approx: 0 };
+  if (extraIdx[kl] && extraIdx[kl].ru) return { ru: extraIdx[kl].ru, approx: 0 };
+  if (HAND[kl]) return HAND[kl];
+  return { ru: key, approx: 2 };
+}
+function chaLabel(key, suf) {
+  const m = /^cha_([A-Za-z0-9_]+)$/.exec(key);
+  if (!m) return null;
+  const rk = 'cha_' + m[1].toLowerCase() + (suf || '_name');
+  return DB.cha[rk] || null;
+}
+function chaN(key) {
+  const m = /^cha_([A-Za-z0-9_]+)$/.exec(key);
+  const rk = m ? 'cha_' + m[1].toLowerCase() + '_name' : null;
+  if (rk && lang === 'en' && DB.chaEn && DB.chaEn[rk]) return DB.chaEn[rk];
+  return chaLabel(key, '_name');
+}
+function chaD(key, suf) {
+  const s = suf || '_desc';
+  const m = /^cha_([A-Za-z0-9_]+)$/.exec(key);
+  const rk = m ? 'cha_' + m[1].toLowerCase() + s : null;
+  if (rk && lang === 'en' && DB.chaEn && DB.chaEn[rk]) return DB.chaEn[rk];
+  return chaLabel(key, s);
+}
+
+/* ============================ обработка файлов ============================ */
+async function handleFiles(fileList) {
+  for (const f of fileList) {
+    try {
+      const buf = await f.arrayBuffer();
+      const kind = QDParser.classify(buf);
+      state.files = state.files.filter(x => x.name !== f.name);
+      if (kind === 'world') { state.world = QDParser.parseWorld(buf); state.files.push({ name: f.name, kind: 'world' }); }
+      else if (kind === 'challenges') { state.challenges = QDParser.parseChallenges(buf); state.files.push({ name: f.name, kind: 'challenges' }); }
+      else state.files.push({ name: f.name, kind: 'unk' });
+    } catch (e) { state.files.push({ name: f.name, kind: 'err', msg: e.message }); }
+  }
+  renderStatus(); renderAll(); syncLanding();
+}
+const FILE_KIND_KEY = { world: 'f_world', challenges: 'f_ch', unk: 'f_unk' };
+function renderStatus() {
+  $('#fileStatus').innerHTML = state.files.length
+    ? state.files.map(f => esc(f.name + ' — ' + (f.kind === 'err' ? T('f_err') + ' ' + f.msg : T(FILE_KIND_KEY[f.kind])))).join(' &nbsp;·&nbsp; ') +
+      ' <span class="muted">' + esc(T('reload_hint')) + '</span>'
+    : T('pick_files2');
+}
+$('#fileInput').addEventListener('change', e => handleFiles(e.target.files));
+const drop = $('#drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
+
+/* ============================ вкладки ============================ */
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  ['skulls', 'bestiary', 'progress'].forEach(t => { $('#tab-' + t).hidden = (t !== b.dataset.tab); });
+}));
+document.querySelectorAll('.langsw button').forEach(b => b.addEventListener('click', () => setLang(b.getAttribute('data-lang'))));
+
+/* ============================ ЧЕРЕПЫ ============================ */
+function renderSkulls() {
+  const el = $('#tab-skulls');
+  const W = state.world;
+  let h = '';
+  if (W) {
+    const turned = W.scalars.SkullsTurnedIn || 0;
+    const door = W.scalars.SkullDoorRewardCount || 0;
+    h += '<div class="card"><h2>' + esc(T('save_stats')) + '</h2><div class="grid">' +
+      '<div class="stat"><div class="v">' + turned + ' / ' + DB.canonTotal + '</div><div class="l">' + esc(T('st_turned')) + bar(100 * turned / DB.canonTotal) + '</div></div>' +
+      '<div class="stat"><div class="v">' + W.skullItems + '</div><div class="l">' + esc(T('st_inventory')) + '</div></div>' +
+      '<div class="stat"><div class="v">' + door + '</div><div class="l">' + esc(T('st_door')) + '</div></div>' +
+      '</div>';
+    h += '<h3>' + esc(T('rewards_h')) + '</h3><table><tr><th>' + esc(T('th_turned')) + '</th><th>' + esc(T('th_reward')) + '</th><th></th></tr>';
+    for (const r of DB.rewards) {
+      const done = turned >= r.n;
+      const itemName = lang === 'en' ? (REWARD_EN[r.n] || r.item) : r.item;
+      h += '<tr><td class="num">' + r.n + '</td><td>' + esc(itemName) + '</td><td>' +
+        (done ? '<span class="yes">' + esc(T('got')) + '</span>' : '<span class="no">' + esc(T('more_n', { n: r.n - turned })) + '</span>') + '</td></tr>';
+    }
+    h += '</table>';
+    h += '<div class="note">' + esc(lang === 'en' ? (DB.skullNoteEn || DB.skullNote || '') : (DB.skullNote || '')) + '</div></div>';
+  } else {
+    h += '<div class="card"><h2>' + esc(T('save_stats')) + '</h2><div class="muted">' + T('save_stats_hint') + '</div></div>';
+  }
+  /* чек-лист раскладок — состояние только из сейва (SavableActorStates) */
+  const AS = (W && W.actorStates) || null;   // GUID → состояние из сейва
+  const SG = DB.skullGuids || {};            // 'level|имя' → GUID актёра
+  function skullOn(lv, nm) {
+    const g = SG[lv + '|' + nm];
+    return !!(AS && g && AS[g] !== undefined);
+  }
+  h += '<div class="card"><h2>' + esc(T('where_skulls')) + '</h2>';
+  if (!AS) h += '<div class="muted" style="margin-bottom:8px">' + T('load_hint_auto') + '</div>';
+  let onCnt = 0;
+  for (const s of DB.skulls) {
+    h += '<div class="area">' + esc(areaEn(s.level, s.area)) + ' <small>— ' + s.count + '</small></div>';
+    const noteTxt = s.note ? (lang === 'en' ? (s.noteEn || s.note) : s.note) : '';
+    if (noteTxt) h += '<div class="anote">' + esc(noteTxt) + '</div>';
+    h += '<div class="cols">';
+    for (const nm of s.names) {
+      const m = /(\d+)$/.exec(nm);
+      const label = m ? T('skullNo', { n: m[1] }) : nm;
+      const on = skullOn(s.level, nm);
+      if (on) onCnt++;
+      const mk = AS
+        ? (on ? '<span class="mk ok" title="' + esc(T('mk_ok_t')) + '">✓</span>'
+              : '<span class="mk no" title="' + esc(T('mk_no_t')) + '">✗</span>')
+        : '<span class="mk na" title="' + esc(T('mk_na_t')) + '">—</span>';
+      h += '<label class="chk">' + mk + '&nbsp;' + esc(label) + '</label>';
+    }
+    h += '</div>';
+  }
+  h += '<div class="progress-all" style="margin-top:10px">' +
+    (AS ? T('collected_by_save', { n: onCnt, t: DB.skullTotal })
+        : esc(T('marks_after_load'))) + '</div>';
+  h += '<div class="note">' + esc(T('skulls_note', { t: DB.skullTotal, c: DB.canonTotal })) + '</div></div>';
+  el.innerHTML = h;
+}
+
+/* ============================ БЕСТИАРИЙ ============================ */
+let bestFilter = '';
+function renderBestiary() {
+  const el = $('#tab-bestiary');
+  const W = state.world;
+  let h = '';
+  /* шапка */
+  if (W) {
+    const killed = W.kills, counted = {};
+    for (const k in killed) if (UNC5.indexOf(k) < 0) counted[k] = killed[k];
+    const nCounted = Object.keys(counted).length;
+    const gameN = W.scalars.LibrarianBestiaryCompletion, gameP = W.scalars.LibrarianBestiaryCompletionPercent;
+    h += '<div class="card"><h2>' + esc(T('bestiary_prog')) + '</h2><div class="grid">' +
+      '<div class="stat"><div class="v">' + nCounted + ' / ' + BESTIARY_TOTAL + '</div><div class="l">' + esc(T('st_killed_types')) + bar(100 * nCounted / BESTIARY_TOTAL) + '</div></div>' +
+      (gameN != null ? '<div class="stat"><div class="v">' + gameN + ' (' + (gameP || 0) + '%)</div><div class="l">' + esc(T('st_game_shows')) + '</div></div>' : '') +
+      '<div class="stat"><div class="v">' + (BESTIARY_TOTAL - nCounted) + '</div><div class="l">' + esc(T('st_not_found')) + '</div></div>' +
+      '</div><div class="note">' + esc(T('bestiary_note', { t: BESTIARY_TOTAL, k: nCounted, m: BESTIARY_TOTAL - nCounted, u: UNC5.length })) + '</div></div>';
+  } else {
+    h += '<div class="card"><h2>' + esc(T('bestiary_prog')) + '</h2><div class="muted">' + T('bestiary_hint') + '</div></div>';
+  }
+  /* поиск */
+  h += '<div class="card"><div class="rowbtn" style="margin:0"><h2 style="margin:0">' + esc(T('creature_list')) + '</h2></div>' +
+    '<input class="filter" id="bfilter" placeholder="' + esc(T('bfilter_ph')) + '" value="' + esc(bestFilter) + '"></div>';
+  h += '<div class="card" id="blist"></div>';
+  el.innerHTML = h;
+  $('#bfilter').addEventListener('input', e => { bestFilter = e.target.value; fillBestiaryList(); });
+  fillBestiaryList();
+
+  function fillBestiaryList() {
+    const W2 = state.world;
+    const flt = bestFilter.trim().toLowerCase();
+    let h2 = '';
+    /* убитые, сгруппированные по ру-имени */
+    const groups = {};
+    if (W2) {
+      for (const k in W2.kills) {
+        if (UNC5.indexOf(k) >= 0) continue;
+        const info = nameOf(k);
+        const gname = info.ru;
+        if (!groups[gname]) groups[gname] = { nm: gname, key0: k, approx: info.approx, variants: [], kills: 0, areas: {} };
+        const g = groups[gname];
+        g.variants.push({ k: k, n: W2.kills[k] });
+        g.kills += W2.kills[k];
+        const src = rosterIdx[k.toLowerCase()] || extraIdx[k.toLowerCase()];
+        if (src && src.areas) src.areas.forEach(a => { g.areas[a] = 1; });
+      }
+    }
+    const en = lang === 'en';
+    const gl = Object.values(groups).sort((a, b) => a.nm.localeCompare(b.nm, 'ru'));
+    let killedTypes = 0; gl.forEach(g => killedTypes += g.variants.length);
+    h2 += '<div class="cat">' + esc(T('cat_killed')) + (W2 ? esc(T('killed_count', { g: gl.length, t: killedTypes })) : esc(T('killed_need_save'))) + '</div>';
+    for (const g of gl) {
+      if (flt && (g.nm + ' ' + g.key0 + ' ' + g.variants.map(v => v.k).join(' ') + ' ' + Object.keys(g.areas).join(' ')).toLowerCase().indexOf(flt) < 0) continue;
+      let dispNm = g.nm, star = '';
+      if (en) {
+        dispNm = g.key0;
+        if (g.nm !== g.key0) star += ' <span class="muted">(RU: ' + esc(g.nm) + ')</span>';
+        if (g.approx === 1) star += ' <span class="muted">†</span>';
+      } else {
+        star = g.approx === 1 ? ' <span class="muted">†</span>' : g.approx === 2 ? ' <span class="muted">' + esc(T('no_ru_name')) + '</span>' : '';
+      }
+      h2 += '<div class="bentry"><span class="nm">' + esc(dispNm) + '</span>' + star +
+        (W2 ? ' <span class="k">' + esc(T('killed_n', { n: g.kills })) + '</span>' : '') +
+        '<div class="ar">' + esc(Object.keys(g.areas).map(areaNameStr).join(' · ') || T('spawn_dynamic')) + '</div>';
+      if (g.variants.length > 1) {
+        h2 += '<details><summary>' + esc(T('variants_n', { n: g.variants.length })) + '</summary>' +
+          g.variants.map(v => '<div class="desc">' + esc(T('variant_killed', { k: v.k, n: v.n })) + '</div>').join('') + '</details>';
+      }
+      h2 += '</div>';
+    }
+    /* недостающие */
+    const missKills = {};
+    if (W2) for (const k in W2.kills) missKills[k.toLowerCase()] = W2.kills[k];
+    h2 += '<div class="cat">' + esc(T('cat_missing', { n: DB.missing13.length })) + '</div>';
+    for (const m of DB.missing13) {
+      if (flt && (m.ru + ' ' + m.name + ' ' + m.areas.join(' ')).toLowerCase().indexOf(flt) < 0) continue;
+      const extra = m.name === 'Poltergeist_SmallTable' ? ' <span class="muted">' + esc(T('second_variant')) + '</span>' : '';
+      const nm = en ? esc(m.name) : esc(m.ru);
+      const ruSuf = en && m.ru !== m.name ? ' <span class="muted">(RU: ' + esc(m.ru) + ')</span>' : '';
+      h2 += '<div class="bentry miss"><span class="nm">' + nm + '</span>' + ruSuf + extra +
+        '<div class="ar">' + esc(m.areas.map(areaNameStr).join(' · ')) + '</div>' +
+        (!en && m.desc ? '<div class="desc">' + esc(m.desc) + '</div>' : '') + '</div>';
+    }
+    /* не учитываются */
+    h2 += '<div class="cat">' + esc(T('cat_not_counted')) + '</div>';
+    if (W2) for (const k of UNC5) {
+      if (!(k in W2.kills)) continue;
+      if (flt && (k + ' ' + (UNC_LABEL[k] || '')).toLowerCase().indexOf(flt) < 0) continue;
+      const lbl = en ? (UNC_EN[k] || k) : (UNC_LABEL[k] || k);
+      h2 += '<div class="bentry dim"><span class="nm">' + esc(lbl) + '</span> <span class="k">' + esc(T('killed_n', { n: W2.kills[k] })) + '</span>' +
+        '<div class="ar">' + esc(T('unc_note')) + '</div></div>';
+    }
+    for (const fk of DB.flagged9) {
+      const r = rosterIdx[fk.toLowerCase()];
+      if (flt && (fk + ' ' + (r && r.ru ? r.ru : '') + ' ' + (r ? r.areas.join(' ') : '')).toLowerCase().indexOf(flt) < 0) continue;
+      const nm = en ? fk : (r && r.ru ? r.ru : fk);
+      const ruSuf = en && r && r.ru ? ' <span class="muted">(RU: ' + esc(r.ru) + ')</span>' : '';
+      h2 += '<div class="bentry dim"><span class="nm">' + esc(nm) + '</span>' + ruSuf +
+        (!en && r && !r.ru ? ' <span class="muted">' + esc(T('internal_name')) + '</span>' : '') +
+        '<div class="ar">' + esc(r && r.areas && r.areas.length ? r.areas.map(areaNameStr).join(' · ') : T('group_duo_service')) + '</div></div>';
+    }
+    h2 += '<div class="legend">' + esc(T('legend_dagger')) + '</div>';
+    $('#blist').innerHTML = h2;
+  }
+}
+
+/* ============================ ПРОГРЕСС ============================ */
+function renderProgress() {
+  const el = $('#tab-progress');
+  const W = state.world, C = state.challenges;
+  let h = '';
+  if (W) {
+    const s = W.scalars;
+    h += '<div class="card"><h2>' + esc(T('main_counters')) + '</h2><div class="grid">' +
+      stat(s.SkullsTurnedIn, T('lb_turned', { c: DB.canonTotal }), 100 * (s.SkullsTurnedIn || 0) / DB.canonTotal) +
+      stat(s.TotalChestsOpened, T('lb_chests')) +
+      stat(s.TotalSecretDoorsOpened, T('lb_secrets')) +
+      stat(s.TotalAchievementTreasures, T('lb_treasures')) +
+      stat(s.LibrarianBestiaryCompletion, T('lb_bestiary', { t: BESTIARY_TOTAL }), 100 * (s.LibrarianBestiaryCompletion || 0) / BESTIARY_TOTAL) +
+      stat(s.LibrarianBestiaryCompletionPercent != null ? s.LibrarianBestiaryCompletionPercent + '%' : null, T('lb_bestiary_pct')) +
+      stat(s.SavedPlayerLevel, T('lb_level')) +
+      stat(s.XPAmount, T('lb_xp')) +
+      (s.EndingSeen ? stat(T('lb_ending_v'), T('lb_ending_l')) : '') +
+      '</div></div>';
+    /* пройденные области */
+    if (W.areasDone && W.areasDone.length) {
+      h += '<div class="card"><h2>' + esc(T('areas_done', { n: W.areasDone.length })) + '</h2>';
+      for (const a of W.areasDone.slice().sort()) {
+        const code = a.replace('cha_Area_', '').toLowerCase();
+        const areaRu = lang === 'en' ? (AREA_CHA_EN[code] || code) : (AREA_CHA[code] || code);
+        const chName = chaN(a) || '';
+        const chDesc = chaD(a, '_desc') || '';
+        h += '<div class="bentry"><span class="nm">' + esc(areaRu) + '</span>' +
+          (chName ? ' <span class="muted">' + esc(T('challenge_mark', { n: chName })) + '</span>' : ' <span class="yes">✓</span>') +
+          (chDesc ? '<div class="desc">' + esc(chDesc) + '</div>' : '') + '</div>';
+      }
+      h += '</div>';
+    }
+    function stat(v, label, pct) {
+      if (v == null) return '';
+      return '<div class="stat"><div class="v">' + esc(v) + '</div><div class="l">' + esc(label) + (pct != null ? bar(pct) : '') + '</div></div>';
+    }
+  } else {
+    h += '<div class="card"><h2>' + esc(T('main_counters2')) + '</h2><div class="muted">' + T('load_world') + '</div></div>';
+  }
+  if (C) {
+    const totalCha = Object.keys(DB.cha).filter(k => k.endsWith('_name')).length;
+    const done = C.completed || [];
+    const doneSet = {}; done.forEach(k => doneSet[k] = 1);
+    const allComplete = C.stats.cha_All_Complete;
+    h += '<div class="card"><h2>' + esc(T('challenges_h')) + '</h2>' +
+      '<div class="progress-all">' + T('challenges_done', { n: allComplete != null ? allComplete : done.length, t: totalCha }) +
+      bar(100 * (allComplete != null ? allComplete : done.length) / totalCha) + '</div>';
+    /* таблица: объединяем stats + completed */
+    const rows = {};
+    for (const k in C.stats) if (k !== 'cha_All_Complete') rows[k] = C.stats[k];
+    done.forEach(k => { if (!(k in rows)) rows[k] = 1; });
+    const byCat = {};
+    for (const k in rows) {
+      const m = /^cha_([A-Za-z0-9]+)_/.exec(k);
+      const cat = m ? m[1].toLowerCase() : 'all';
+      (byCat[cat] = byCat[cat] || []).push(k);
+    }
+    const catOrder = ['area', 'bosses', 'item', 'quest', 'challenge', 'endings', 'all'];
+    for (const cat of catOrder) {
+      if (!byCat[cat]) continue;
+      h += '<div class="cat">' + esc((lang === 'en' ? (CAT_EN[cat] || cat) : (CAT_RU[cat] || cat))) + '</div><table><tr><th>' + esc(T('th_challenge')) + '</th><th>' + esc(T('th_value')) + '</th><th>' + esc(T('th_status')) + '</th></tr>';
+      byCat[cat].sort().forEach(k => {
+        const m = /^cha_([A-Za-z0-9]+)_(.+)$/.exec(k);
+        const nm = chaN(k) || (m ? m[2] : k);
+        const desc = chaD(k);
+        const v = rows[k];
+        const isDone = !!doneSet[k];
+        const num = desc ? /(\d+)/.exec(desc) : null;
+        let val = String(v);
+        if (num && !isDone && +v < +num[1]) val = v + ' / ' + num[1];
+        if (k === 'cha_Quest_Lib') val = v + T('pct_bestiary');
+        h += '<tr><td><b>' + esc(nm) + '</b>' + (desc ? '<div class="desc" style="margin-left:0">' + esc(desc) + '</div>' : '') + '</td>' +
+          '<td class="num">' + esc(val) + '</td>' +
+          '<td>' + (isDone ? '<span class="yes">' + esc(T('done_mark')) + '</span>' : '<span class="no">' + esc(T('in_progress')) + '</span>') + '</td></tr>';
+      });
+      h += '</table>';
+    }
+    h += '<div class="note">' + esc(T('ch_note')) + '</div></div>';
+  } else {
+    h += '<div class="card"><h2>' + esc(T('challenges_h2')) + '</h2><div class="muted">' + T('challenges_hint') + '</div></div>';
+  }
+  el.innerHTML = h;
+}
+
+/* ============================ запуск ============================ */
+function renderAll() { renderSkulls(); renderBestiary(); renderProgress(); }
+/* до выбора файла показываем только лендинг (выбор файла по центру) */
+function syncLanding() {
+  document.body.classList.toggle('landing', !(state.world || state.challenges));
+}
+renderAll(); syncLanding(); applyLang();
+</script>
+</body>
+</html>
